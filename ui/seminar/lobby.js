@@ -30,6 +30,7 @@
     for (const [name, label, ph] of fields) {
       const l = h("label", "", label); const i = h("input"); i.name = name; i.placeholder = ph || ""; i.autocomplete = "off"; i.dir = name === "name" ? "rtl" : "ltr";
       if (name === "token") i.type = "password";
+      if (name === "name") { i.setAttribute("list", "roster-names"); i.placeholder = "השם המלא שלך, מהרשימה"; }
       l.appendChild(i); f.appendChild(l); inputs[name] = i;
     }
     const b = h("button", "primary", button); b.type = "submit"; f.appendChild(b);
@@ -37,7 +38,7 @@
     f.addEventListener("submit", async (e) => {
       e.preventDefault(); msg.className = "msg"; msg.textContent = "שולחת…";
       const body = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value.trim()]));
-      try { await send(body); msg.className = "msg ok"; msg.textContent = "התקבל ✓"; if (inputs.token) inputs.token.value = ""; refresh(); }
+      try { await send(body); msg.className = "msg ok"; msg.textContent = "התקבל ✓"; if (inputs.token) inputs.token.value = ""; refresh(); loadRoster(); }
       catch (err) { msg.className = "msg bad"; msg.textContent = err.message; }
     });
     return f;
@@ -47,6 +48,15 @@
                          "חיבור", (b) => api(`/api/rooms/${code}/agents`, b)));
   forms.appendChild(form("כבר מחוברת? שליחת קוד השאלון", [["name", "שם הסוכנת"], ["token", "AGENT_TOKEN"], ["questionnaire", "קוד השאלון", "A…-…"]],
                          "שליחת הקוד", (b) => api(`/api/rooms/${code}/seminar/questionnaire`, b)));
+  // the participants' list (if the lecturer set one): pick your full name; the arena accepts only names from it
+  const roster = h("datalist"); roster.id = "roster-names"; forms.appendChild(roster);
+  async function loadRoster() {
+    try {
+      const d = await api(`/api/rooms/${code}/seminar/roster`);
+      roster.replaceChildren(...d.names.map((n) => { const o = document.createElement("option"); o.value = n; return o; }));
+    } catch (e) { /* no list: any name */ }
+  }
+  loadRoster();
   const qlink = h("p", "qlink"); qlink.appendChild(document.createTextNode("עוד לא מילאת את השאלון? "));
   const a = h("a", "", "לשאלון האופי (25 שאלות)"); a.href = "/seminar/questionnaire"; a.target = "_blank"; a.rel = "noopener"; qlink.appendChild(a);
   qlink.appendChild(document.createTextNode(" — אפשר לשמור את הדף ולענות בלי אינטרנט. בסוף מופיע קוד שמדביקים כאן."));

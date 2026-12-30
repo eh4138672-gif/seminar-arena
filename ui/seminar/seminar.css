@@ -223,3 +223,34 @@ body.in-lobby #top, body.in-lobby #explain, body.in-lobby #stage { display: none
 .rounds li.won { color: #1d3f8f; font-weight: 700; }
 .lobby .note { font-size: 20px; color: #5b6472; }
 @media (max-width: 700px) { .lobby { padding: 12px; font-size: 19px; } .lobby-head h1 { font-size: 30px; } .progress-big b { font-size: 40px; } }
+
+/* a short window (a projector at low resolution, a zoomed browser): the page scrolls instead of squeezing the map and
+   cutting the request card */
+/* ---------- a smaller display (desktop): everything more compact, so the map gets most of the screen ---------- */
+@media (min-width: 901px) {
+  body { font-size: 17px; }
+  button, select { font-size: 15px; }
+  #top { padding: 6px 14px; gap: 12px; }
+  .where { min-width: 170px; } .where b { font-size: 21px; } .where span { font-size: 15px; }
+  .metric { padding: 3px 10px; } .metric small { font-size: 14px; } .metric b { font-size: 22px; } .metric b .u { font-size: 14px; }
+  .metric .delta { font-size: 17px; }
+  .controls button { padding: 3px 10px; }
+  #explain { min-height: 0; padding: 8px 20px 10px; }
+  #line { font-size: 26px; } #result { font-size: 21px; margin-top: 4px; min-height: 30px; }
+  #result .icon { width: 30px; height: 30px; font-size: 18px; }
+  #stage { grid-template-columns: minmax(0, 1fr) 360px; gap: 10px; padding: 10px; }
+  #bubble { font-size: 19px; max-width: 460px; } #bubble .hd { font-size: 14px; }
+  .box h3 { font-size: 17px; }
+  #side { font-size: 16px; gap: 10px; }
+}
+@media (min-width: 901px) and (max-width: 1500px), (min-width: 901px) and (max-height: 900px) {
+  #line { font-size: 22px; } #result { font-size: 18px; }
+  .metric b { font-size: 19px; } .metric small { font-size: 13px; }
+  #stage { grid-template-columns: minmax(0, 1fr) 310px; }
+  #side { font-size: 15px; }
+}
+/* a very short window: the page scrolls instead of squeezing the map to nothing */
+@media (min-width: 901px) and (max-height: 560px) {
+  body { height: auto; min-height: 100vh; overflow: auto; }
+  #stage { min-height: 480px; }
+}

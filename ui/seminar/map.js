@@ -71,21 +71,40 @@
     }
 
     // ---------------------------------------------------------------- slots: fixed homes, nobody on top of anybody
-    slotsOf(room) {
+    /** spots in a room; with need > the usual spots, a denser even grid, so two agents never share a spot */
+    slotsOf(room, need = 0) {
       const [x1, y1, x2, y2] = ROOMS[room].r, out = [], top = y2 <= CORR.y1;
       const sx = room === "yard" ? 84 : 92, sy = room === "yard" ? 66 : 78;
-      for (let y = top ? y1 + 100 : y1 + 60; y <= (top ? y2 - 50 : y2 - 60); y += sy)
+      const ya = top ? y1 + 100 : y1 + 60, yb = top ? y2 - 50 : y2 - 60;
+      for (let y = ya; y <= yb; y += sy)
         for (let x = x2 - 55; x >= x1 + 45; x -= sx) out.push([x, y]);
-      return out;
+      if (need <= out.length) return out;
+      const xa = x1 + 40, xb = x2 - 40, W = xb - xa, H = Math.max(1, yb - ya);
+      let cols = Math.max(1, Math.ceil(Math.sqrt(need * W / H))), rows = Math.ceil(need / cols);
+      while (cols * rows < need) cols++;
+      const grid = [];
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+        grid.push([cols === 1 ? (xa + xb) / 2 : xb - c * W / (cols - 1), rows === 1 ? (ya + yb) / 2 : ya + r * H / (rows - 1)]);
+      return grid;
     }
-    homeRoom(keys, i) { for (const k of keys || []) if (ROLE_ROOM[k]) return ROLE_ROOM[k]; return STUDY[i % STUDY.length]; }
+    roleRoom(keys) { for (const k of keys || []) if (ROLE_ROOM[k]) return ROLE_ROOM[k]; return null; }
     layoutHomes() {
-      const used = {};
-      this.order.forEach((aid, i) => {
-        const a = this.agents[aid], room = this.homeRoom(a.data.role_keys, i), list = this.slotsOf(room);
-        used[room] = used[room] || 0; const [x, y] = list[used[room]++ % list.length];
-        a.home = { room, x, y };
-      });
+      // 1. who goes where: a role room if the role has one; everyone else to the study room that is least full
+      const roomOf = {}, count = {};
+      const cap = (r) => this.slotsOf(r).length;
+      for (const aid of this.order) { const r = this.roleRoom(this.agents[aid].data.role_keys); if (r) { roomOf[aid] = r; count[r] = (count[r] || 0) + 1; } }
+      for (const aid of this.order) {
+        if (roomOf[aid]) continue;
+        const r = STUDY.slice().sort((p, q) => ((count[p] || 0) / cap(p)) - ((count[q] || 0) / cap(q)))[0];
+        roomOf[aid] = r; count[r] = (count[r] || 0) + 1;
+      }
+      // 2. one spot each, in a grid big enough for everyone in that room
+      const next = {};
+      for (const aid of this.order) {
+        const r = roomOf[aid], list = this.slotsOf(r, count[r]); next[r] = next[r] || 0;
+        const [x, y] = list[next[r]++];
+        this.agents[aid].home = { room: r, x, y };
+      }
     }
 
     // ---------------------------------------------------------------- figures
@@ -182,17 +201,26 @@
     beside(host, room, n, taken) {
       const R = ROOMS[room].r, h = this.agents[host];
       const base = h && h.home.room === room ? h.home : { x: (R[0] + R[2]) / 2, y: (R[1] + R[3]) / 2 };
-      const busy = (x, y) => (taken || []).some((p) => Math.abs(p.x - x) < 130 && Math.abs(p.y - y) < 70) ||
-        Object.values(this.agents).some((o) => o.id !== host && o.room === room && !o.path.length && Math.abs(o.x - x) < 60 && Math.abs(o.y - y) < 50) ||
-        (h && Math.abs(base.x - x) < 130 && Math.abs(base.y - y) < 70);
+      // everyone who sits in this room (their home spot, also while walking back to it) and the visitors placed already
+      const others = Object.values(this.agents).filter((o) => o.id !== host && o.home && o.home.room === room).map((o) => o.home);
+      const near = (p, x, y, dx, dy) => Math.abs(p.x - x) < dx && Math.abs(p.y - y) < dy;
+      const busy = (x, y) => (taken || []).some((p) => near(p, x, y, 110, 60)) || others.some((p) => near(p, x, y, 56, 48)) ||
+        (h && near(base, x, y, 110, 60));
+      const inside = (x, y) => x >= R[0] + 40 && x <= R[2] - 40 && y >= R[1] + 60 && y <= R[3] - 40;
       for (const dy of [0, 90, -90, 150]) for (const dx of [-160, 160, -260, 260, -80, 80]) {       // the first free spot near the host
         const x = base.x + dx, y = base.y + dy;
-        if (x < R[0] + 50 || x > R[2] - 50 || y < R[1] + 80 || y > R[3] - 50) continue;
-        if (!busy(x, y)) return { room, x, y };
+        if (inside(x, y) && !busy(x, y)) return { room, x, y };
       }
-      return { room, x: (R[0] + R[2]) / 2, y: (R[1] + R[3]) / 2 + 60 * n };
+      // a full room: the free point farthest from everybody, on a fine grid of the whole room
+      let best = null, bestD = -1;
+      const all = [...others, ...(taken || []), ...(h ? [base] : [])];
+      for (let y = R[1] + 60; y <= R[3] - 40; y += 12) for (let x = R[0] + 40; x <= R[2] - 40; x += 12) {
+        const d = Math.min(...all.map((p) => Math.hypot((p.x - x) / 1.4, p.y - y)), 1e9);
+        if (d > bestD) { bestD = d; best = { room, x, y }; }
+      }
+      return best || { room, x: (R[0] + R[2]) / 2, y: (R[1] + R[3]) / 2 + 60 * n };
     }
-    yardSpot(i) { const s = this.slotsOf("yard"); return { room: "yard", x: s[i % s.length][0], y: s[i % s.length][1] }; }
+    yardSpot(i) { const s = this.slotsOf("yard", this.order.length); return { room: "yard", x: s[i % s.length][0], y: s[i % s.length][1] }; }   // room for everyone at a gathering
     roomOf(aid) { const a = this.agents[aid]; return a ? a.room : null; }
     homeOf(aid) { const a = this.agents[aid]; return a ? a.home.room : null; }
 
@@ -219,6 +247,17 @@
       this.cam = { from: { ...this.vb }, to: t, t0: performance.now(), dur: this.calm ? 0 : 900 };
     }
 
+    // room names: never wider than their room (long names shrink instead of running into the next room)
+    fitLabels() {
+      this.labelsFitted = true;
+      for (const [key, t] of Object.entries(this.labels)) {
+        const [x1, , x2] = ROOMS[key].r, room = (x2 - x1) * 0.88;
+        t.style.fontSize = "";
+        let L = 0; try { L = t.getComputedTextLength(); } catch (e) { L = 0; }
+        if (L > room) t.style.fontSize = (30 * this.k * room / L).toFixed(2) + "px";
+      }
+    }
+
     // ---------------------------------------------------------------- frame
     frame(t) {
       const dt = Math.min(0.1, (t - this.last) / 1000); this.last = t;
@@ -228,10 +267,13 @@
         this.svg.setAttribute("viewBox", `${this.vb.x} ${this.vb.y} ${this.vb.w} ${this.vb.h}`);
         if (p >= 1) this.cam = null;
       }
-      // marks and names keep a fixed screen size (readable on a projector); on a narrow map (a phone) they shrink with it
-      const box = this.svg.getBoundingClientRect(), fit = box.width >= 760 ? 1 : Math.max(0.45, box.width / 760);
+      // marks and names keep a fixed screen size (readable on a projector). When the whole map is drawn small (a phone, or a
+      // wide but short window) they shrink with it, measured by the map's real drawn size, so they never outgrow the rooms.
+      const box = this.svg.getBoundingClientRect();
+      const S = box.width ? Math.min(box.width / 1200, box.height / 760) : 1;   // screen px per map unit, whole map in view
+      const fit = Math.max(0.25, Math.min(1, S / 0.85)) * 0.72;              // 0.72: a smaller display, the rooms stay roomy
       const k = box.width ? (this.vb.w / box.width) * fit : 1;
-      this.k = k; this.svg.style.setProperty("--k", k);
+      if (Math.abs(k - this.k) > 1e-4 || !this.labelsFitted) { this.svg.style.setProperty("--k", k); this.k = k; this.fitLabels(); }
       for (const a of Object.values(this.agents)) {
         if (a.path.length) {
           const p = a.path[0], dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy), v = (a.v || 280) * dt;

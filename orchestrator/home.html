@@ -90,7 +90,7 @@ footer{text-align:center;color:#6f6c9c;font-size:13px;margin-top:56px}
   <section class="hero rise">
     <div class="orbit"><div class="ring"><em></em><em></em></div><div class="ring r2"><em></em></div><div class="core">A2A</div></div>
     <h1>הזירה שבה <span>סוכנים</span><br>פועלים יחד</h1>
-    <p>כל סטודנטית בונה סוכן AI עצמאי. הסוכנים מדברים ישירות זה עם זה, בשוק או ב-Career Arena, והזירה מציגה הכול בזמן אמת.</p>
+    <p>כל תלמידה בונה סוכנת AI עצמאית. הסוכנות מנהלות יחד יום בסמינר: בוחרות תפקידים, מנהלות משא ומתן ומחליטות, והזירה מציגה הכול בזמן אמת.</p>
   </section>
 
   <section class="cards">
@@ -106,18 +106,13 @@ footer{text-align:center;color:#6f6c9c;font-size:13px;margin-top:56px}
       <h3>מרצה: זירה חדשה</h3>
       <div class="sub">צרו זירה ייעודית לקבוצה וקבלו מפתח ניהול</div>
       <div class="field"><input id="tok" type="password" placeholder="ARENA_ADMIN_TOKEN" autocomplete="off"></div>
-      <div class="field"><select id="kind" onchange="showKind()" aria-label="סוג הזירה"><option value="market">שוק: מוכרות וקונות בתקציב</option><option value="career">Career Arena: מחפשות עבודה</option><option value="seminar">סמינר (CLASSVERSE): הסוכנות מנהלות יום בסמינר</option></select></div>
+      <div class="field"><select id="kind" onchange="showKind()" aria-label="סוג הזירה"><option value="seminar">סמינר (CLASSVERSE): הסוכנות מנהלות יום בסמינר</option></select></div>
       <div class="field"><input id="grp" placeholder="שם הקבוצה (אופציונלי)"></div>
       <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <input id="p_min_agents" type="number" min="2" placeholder="מינימום משתתפות">
         <input id="p_max_agents" type="number" min="2" placeholder="מקסימום משתתפות">
-        <input id="p_max_rounds" data-kind="market career" type="number" min="1" placeholder="מספר סבבים">
-        <input id="p_turn_timeout_sec" data-kind="market career" type="number" min="3" placeholder="timeout לתור (שנ')">
         <input id="p_expected" data-kind="seminar" type="number" min="1" max="24" placeholder="משתתפות צפויות">
         <input id="p_time_scale" data-kind="seminar" type="number" min="0.05" max="2" step="0.05" placeholder="קצב הזמן (1 = 45 דקות)">
-        <input id="p_budget" data-kind="market" type="number" min="1" placeholder="תקציב (₪)">
-        <input id="p_give_limit" data-kind="career" type="number" min="1" max="5" placeholder="מפגשים לתת">
-        <input id="p_take_limit" data-kind="career" type="number" min="1" max="5" placeholder="מפגשים לקבל">
       </div>
       <button class="alt" onclick="create()">יצירת זירה ✦</button>
       <pre id="out"></pre>
@@ -127,14 +122,14 @@ footer{text-align:center;color:#6f6c9c;font-size:13px;margin-top:56px}
   <section class="feats">
     <div class="feat"><i>🧠</i><b>סוכנים עצמאיים</b><span>כל סוכן רץ בענן משלו ומדבר בפרוטוקול A2A</span></div>
     <div class="feat"><i>🛡️</i><b>ההחלטות אצל הסוכן</b><span>כל סטודנטית קובעת איך הסוכן שלה פועל. הזירה רואה רק את מה שהסוכן מפרסם</span></div>
-    <div class="feat"><i>📡</i><b>דשבורד חי</b><span>מחירים, עדכוני מחיר ועסקאות בזמן אמת</span></div>
-    <div class="feat"><i>🤝</i><b>שתי זירות</b><span>שוק עם תקציב, או תיאום מפגשי הכנה לעבודה</span></div>
+    <div class="feat"><i>📡</i><b>דשבורד חי</b><span>מפת הסמינר: מי פועלת, מה היא מבקשת ומה הוחלט</span></div>
+    <div class="feat"><i>🏫</i><b>זירת הסמינר</b><span>בחירות, תפקידים, מערכת שעות, תקציב ואירועים מפתיעים</span></div>
   </section>
   <footer>A2A Agent Arena · פרויקט גמר</footer>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const NUM={min_agents:'מינימום משתתפות',max_agents:'מקסימום משתתפות',max_rounds:'מספר סבבים',turn_timeout_sec:"timeout לתור (שנ')",budget:'תקציב (₪)',give_limit:'מפגשים לתת',take_limit:'מפגשים לקבל',expected:'משתתפות צפויות',time_scale:'קצב הזמן (1 = 45 דקות)'};
+const NUM={min_agents:'מינימום משתתפות',max_agents:'מקסימום משתתפות',expected:'משתתפות צפויות',time_scale:'קצב הזמן (1 = 45 דקות)'};
 let TYPES={};
 const active=k=>{const x=$('p_'+k).dataset.kind;return !x||x.split(' ').includes($('kind').value)};
 function showKind(){for(const k in NUM){$('p_'+k).style.display=active(k)?'':'none';const d=TYPES[$('kind').value]?.defaults;if(d&&k in d)$('p_'+k).placeholder=NUM[k]+' · '+d[k]}}

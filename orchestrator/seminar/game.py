@@ -1020,7 +1020,7 @@ def public_view(st, admin=False):
         "code": st["code"], "group": st["group"], "kind": "seminar", "title": st["scenario"]["title"], "status": st["status"],
         "phase": {**{k: ph[k] for k in ("index", "key", "title", "stage")}, "seconds_left": left}, "phases": PHASES,
         "time_scale": st["config"]["time_scale"], "humans_watch": HUMANS_WATCH, "seminar_protocol": MSG.VERSION,
-        "agents": {a: {"id": a, "name": x["name"], "short": NR.short(x["name"]), "full": NR.full(st, a), "roles": [R.role_title(r) for r in x["roles"]],
+        "agents": {a: {"id": a, "name": x["name"], "short": x["name"], "full": NR.full(st, a), "roles": [R.role_title(r) for r in x["roles"]],
                        "role_keys": x["roles"], "status": x["status"], "intro": x.get("intro", ""), "spoke": st["floor"]["spoke"].get(a, 0),
                        "questionnaire_done": bool(x.get("answers"))} for a, x in st["agents"].items()},
         "questionnaire": questionnaire_status(st), "metrics": NR.metrics(st),

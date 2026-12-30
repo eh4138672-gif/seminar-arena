@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse, Response
 from . import events as E
 from . import game as G
 from . import questionnaire as QN
+from . import roster as RO
 from . import step as S
 from . import world as W
 from .config import GAME
@@ -32,6 +33,17 @@ def answers_from(st, body):
     if why:
         raise HTTPException(400, why)
     return answers
+
+
+def listed_name(typed):
+    """With a participants' list (roster.py), only names from it may connect, and the agent is shown by the full name."""
+    roster = RO.names()
+    if not roster:
+        return typed
+    full = RO.match(typed, roster)
+    if not full:
+        raise HTTPException(400, "השם לא נמצא ברשימת המשתתפות. בחרי את השם שלך מהרשימה.")
+    return full
 
 
 def is_seminar(st):
@@ -180,6 +192,7 @@ def install(app, store, room_admin, load):
         if why:
             raise HTTPException(400, why)
         nm, token = " ".join(str(body.get("name", "")).split()), str(body.get("token", "")).strip()
+        nm = RO.match(nm) or nm                        # the same full name she connected with
 
         def f(s):
             if s["status"] != "lobby":
@@ -204,6 +217,15 @@ def install(app, store, room_admin, load):
         """The offline questionnaire. Save the page (Ctrl+S) and fill it with no internet at all."""
         return HTMLResponse((UI_DIR / "questionnaire.html").read_text(encoding="utf-8"),
                             headers={"Content-Disposition": 'inline; filename="questionnaire.html"'})
+
+    @app.get("/api/rooms/{code}/seminar/roster")
+    async def roster(code: str):
+        """The participants' names for the join form: only with a room code, and only names not connected yet."""
+        st = await load(code)
+        if not is_seminar(st):
+            raise HTTPException(400, "זו אינה זירת סמינר")
+        taken = {a["name"] for a in st["agents"].values()}
+        return {"names": [n for n in RO.names() if n not in taken], "listed": bool(RO.names())}
 
     @app.get("/api/rooms/{code}/seminar/beats")
     async def beats(code: str, after: int = 0):
