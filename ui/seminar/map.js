@@ -270,8 +270,8 @@
       // marks and names keep a fixed screen size (readable on a projector). When the whole map is drawn small (a phone, or a
       // wide but short window) they shrink with it, measured by the map's real drawn size, so they never outgrow the rooms.
       const box = this.svg.getBoundingClientRect();
-      const S = box.width ? Math.min(box.width / 1200, box.height / 760) : 1;   // screen px per map unit, whole map in view
-      const fit = Math.max(0.25, Math.min(1, S / 0.85)) * 0.72;              // 0.72: a smaller display, the rooms stay roomy
+      const P = box.width ? box.width / this.vb.w : 1;                       // screen px per map unit, at the camera's zoom now
+      const fit = Math.max(0.3, Math.min(1, P / 0.85)) * 0.72;               // 0.72: a smaller display; marks never outgrow the rooms
       const k = box.width ? (this.vb.w / box.width) * fit : 1;
       if (Math.abs(k - this.k) > 1e-4 || !this.labelsFitted) { this.svg.style.setProperty("--k", k); this.k = k; this.fitLabels(); }
       for (const a of Object.values(this.agents)) {
