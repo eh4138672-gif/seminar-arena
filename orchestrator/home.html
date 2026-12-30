@@ -106,13 +106,15 @@ footer{text-align:center;color:#6f6c9c;font-size:13px;margin-top:56px}
       <h3>מרצה: זירה חדשה</h3>
       <div class="sub">צרו זירה ייעודית לקבוצה וקבלו מפתח ניהול</div>
       <div class="field"><input id="tok" type="password" placeholder="ARENA_ADMIN_TOKEN" autocomplete="off"></div>
-      <div class="field"><select id="kind" onchange="showKind()" aria-label="סוג הזירה"><option value="market">שוק: מוכרות וקונות בתקציב</option><option value="career">Career Arena: מחפשות עבודה</option></select></div>
+      <div class="field"><select id="kind" onchange="showKind()" aria-label="סוג הזירה"><option value="market">שוק: מוכרות וקונות בתקציב</option><option value="career">Career Arena: מחפשות עבודה</option><option value="seminar">סמינר (CLASSVERSE): הסוכנות מנהלות יום בסמינר</option></select></div>
       <div class="field"><input id="grp" placeholder="שם הקבוצה (אופציונלי)"></div>
       <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <input id="p_min_agents" type="number" min="2" placeholder="מינימום משתתפות">
         <input id="p_max_agents" type="number" min="2" placeholder="מקסימום משתתפות">
-        <input id="p_max_rounds" type="number" min="1" placeholder="מספר סבבים">
-        <input id="p_turn_timeout_sec" type="number" min="3" placeholder="timeout לתור (שנ')">
+        <input id="p_max_rounds" data-kind="market career" type="number" min="1" placeholder="מספר סבבים">
+        <input id="p_turn_timeout_sec" data-kind="market career" type="number" min="3" placeholder="timeout לתור (שנ')">
+        <input id="p_expected" data-kind="seminar" type="number" min="1" max="24" placeholder="משתתפות צפויות">
+        <input id="p_time_scale" data-kind="seminar" type="number" min="0.05" max="2" step="0.05" placeholder="קצב הזמן (1 = 45 דקות)">
         <input id="p_budget" data-kind="market" type="number" min="1" placeholder="תקציב (₪)">
         <input id="p_give_limit" data-kind="career" type="number" min="1" max="5" placeholder="מפגשים לתת">
         <input id="p_take_limit" data-kind="career" type="number" min="1" max="5" placeholder="מפגשים לקבל">
@@ -132,9 +134,9 @@ footer{text-align:center;color:#6f6c9c;font-size:13px;margin-top:56px}
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const NUM={min_agents:'מינימום משתתפות',max_agents:'מקסימום משתתפות',max_rounds:'מספר סבבים',turn_timeout_sec:"timeout לתור (שנ')",budget:'תקציב (₪)',give_limit:'מפגשים לתת',take_limit:'מפגשים לקבל'};
+const NUM={min_agents:'מינימום משתתפות',max_agents:'מקסימום משתתפות',max_rounds:'מספר סבבים',turn_timeout_sec:"timeout לתור (שנ')",budget:'תקציב (₪)',give_limit:'מפגשים לתת',take_limit:'מפגשים לקבל',expected:'משתתפות צפויות',time_scale:'קצב הזמן (1 = 45 דקות)'};
 let TYPES={};
-const active=k=>{const x=$('p_'+k).dataset.kind;return !x||x===$('kind').value};
+const active=k=>{const x=$('p_'+k).dataset.kind;return !x||x.split(' ').includes($('kind').value)};
 function showKind(){for(const k in NUM){$('p_'+k).style.display=active(k)?'':'none';const d=TYPES[$('kind').value]?.defaults;if(d&&k in d)$('p_'+k).placeholder=NUM[k]+' · '+d[k]}}
 async function loadDefaults(){showKind();try{TYPES=await (await fetch('/api/arenas')).json();showKind()}catch(e){}}
 function payload(){const params={};for(const k in NUM){const v=$('p_'+k).value;if(v&&active(k))params[k]=+v}return {kind:$('kind').value,group:$('grp').value,params}}

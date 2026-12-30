@@ -1,0 +1,29 @@
+{
+  "_note": "נתוני העולם של הסמינר, נפרדים מהקוד: קורסים, חדרים (כולל המיקום במפה) והמערכת ההתחלתית. כדי להוסיף קורס חומרה או מעבדה: מוסיפים כאן, בלי לשנות קוד. kind של חדר: study (כיתה), computer (חדר מחשבים), lab (מעבדה; גם בו לומדים), office (משרד), yard (חצר). roles = בעלות התפקיד שהחדר הוא 'הבית' שלהן במפה. map = [x1, y1, x2, y2] במפה בגודל 1200x760, door = מיקום הדלת על המסדרון.",
+  "courses": {
+    "alg": "אלגוריתמים (אולטרה קוד)",
+    "os": "מערכות הפעלה",
+    "ai": "AI",
+    "devops": "DevOps",
+    "oop": "OOP"
+  },
+  "rooms": [
+    {"key": "coordinator", "title": "חדר מרכזת", "map_title": "חדר המרכזת", "kind": "office", "roles": ["coordinator"], "map": [900, 20, 1180, 280], "door": 1040},
+    {"key": "secretariat", "title": "מזכירות", "kind": "office", "roles": ["secretary_requests", "secretary_org", "scheduler", "treasurer"], "map": [600, 20, 900, 280], "door": 750},
+    {"key": "teachers", "title": "חדר מורות", "kind": "office", "roles": ["teacher"], "map": [300, 20, 600, 280], "door": 450},
+    {"key": "computers", "title": "חדר מחשבים", "kind": "computer", "roles": ["computers"], "map": [20, 20, 300, 280], "door": 160},
+    {"key": "class1", "title": "כיתה 1", "kind": "study", "roles": ["rep"], "map": [940, 400, 1180, 740], "door": 1060},
+    {"key": "class2", "title": "כיתה 2", "kind": "study", "roles": [], "map": [700, 400, 940, 740], "door": 820},
+    {"key": "class3", "title": "כיתה 3", "kind": "study", "roles": [], "map": [460, 400, 700, 740], "door": 580},
+    {"key": "yard", "title": "חצר", "kind": "yard", "roles": [], "map": [20, 400, 460, 740], "door": 240}
+  ],
+  "corridor": {"y1": 280, "y2": 400},
+  "timetable": [
+    [["lesson", "alg", "class1"], ["lesson", "os", "class1"], ["window"], ["window"], ["lesson", "ai", "class2"]],
+    [["lesson", "devops", "computers"], ["lesson", "oop", "class2"], ["window"], ["lesson", "alg", "class1"]],
+    [["lesson", "ai", "class2"], ["window"], ["window"], ["lesson", "os", "class3"], ["lesson", "devops", "computers"]],
+    [["lesson", "oop", "class2"], ["lesson", "alg", "class1"], ["window"], ["lesson", "ai", "class3"]],
+    [["lesson", "os", "class1"], ["lesson", "devops", "computers"], ["lesson", "oop", "class2"], ["window"], ["window"], ["lesson", "alg", "class1"]],
+    [["self_study", null, "class1"]]
+  ]
+}

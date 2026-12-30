@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLASSVERSE — הסמינר ביקום מקביל</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/seminar-ui/seminar.css">
+</head>
+<body>
+<header id="top">
+  <div class="where"><b id="phase-name">—</b><span id="phase-time"></span></div>
+  <div class="metrics" id="metrics"></div>
+  <div class="controls">
+    <button id="c-prev" title="האירוע הקודם">⏵ הקודם</button>
+    <button id="c-pause" title="השהיה">⏸ השהיה</button>
+    <button id="c-next" title="האירוע הבא">הבא ⏴</button>
+    <button id="c-log" title="כל ההודעות">יומן</button>
+    <button id="c-decisions" title="כל ההחלטות">החלטות</button>
+    <button id="c-motion" title="מצב מופחת-תנועה">תנועה מופחתת</button>
+  </div>
+</header>
+
+<section id="explain" aria-live="polite">
+  <p id="line"></p>
+  <p id="result"><span class="icon"></span><span class="text"></span></p>
+</section>
+
+<main id="stage">
+  <section id="map-wrap" aria-label="מפת הסמינר">
+    <svg id="map" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid meet" role="img" aria-label="מפת הסמינר"></svg>
+    <div id="bubble" hidden><span class="hd"></span><span class="tx"></span></div>
+    <div id="phase-card" hidden><small>שלב חדש</small><h2></h2><p></p></div>
+  </section>
+
+  <aside id="side">
+    <section id="request" class="box">
+      <h3>הבקשה הפעילה</h3>
+      <div id="req-empty">אין כרגע בקשה פעילה</div>
+      <div id="req-body" hidden>
+        <b id="req-title"></b>
+        <span id="req-by"></span>
+        <ol id="req-stages"></ol>
+      </div>
+      <details id="req-more"><summary>בקשות נוספות (<span id="req-count">0</span>)</summary><ul id="req-list"></ul></details>
+    </section>
+    <section id="legend" class="box"><h3>מקרא תפקידים</h3><ul id="legend-list"></ul></section>
+  </aside>
+</main>
+
+<aside id="drawer-log" class="drawer" hidden>
+  <header><h3>יומן ההודעות</h3><button class="close" data-close="drawer-log">סגירה ✕</button></header>
+  <label>סינון לפי סוכנת: <select id="log-filter"><option value="">כולן</option></select></label>
+  <ol id="log"></ol>
+</aside>
+<aside id="drawer-decisions" class="drawer" hidden>
+  <header><h3>ציר ההחלטות</h3><button class="close" data-close="drawer-decisions">סגירה ✕</button></header>
+  <ol id="decisions"></ol>
+</aside>
+
+<dialog id="agent-card"><form method="dialog"><button class="close">סגירה ✕</button></form><div class="body"></div></dialog>
+<dialog id="full-text"><form method="dialog"><button class="close">סגירה ✕</button></form><h3></h3><p></p></dialog>
+
+<script src="/seminar-ui/map.js"></script>
+<script src="/seminar-ui/lobby.js"></script>
+<script src="/seminar-ui/app.js"></script>
+</body>
+</html>

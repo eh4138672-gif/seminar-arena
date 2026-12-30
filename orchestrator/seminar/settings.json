@@ -1,0 +1,84 @@
+{
+  "_note": "כל המספרים של המשחק במקום אחד. אפשר לדרוס חלק מהם לכל זירה דרך config ביצירת הזירה (רק מפתחות מתוך game).",
+  "game": {
+    "time_scale": 1.0,
+    "turn_timeout": 40,
+    "request_timeout": 20,
+    "vote_window": 45,
+    "side_agents": 3,
+    "min_tick_seconds": 4,
+    "max_interrupts": 2,
+    "max_msgs_per_turn": 8,
+    "max_proposals": 4,
+    "max_open_ballots": 2,
+    "events_min": 4,
+    "events_max": 6,
+    "min_agents": 3,
+    "max_agents": 24,
+    "seed": null,
+    "expected": 24
+  },
+  "phases": [
+    {
+      "key": "intro",
+      "title": "היכרות",
+      "minutes": 5
+    },
+    {
+      "key": "announce",
+      "title": "הכרזה",
+      "minutes": 1
+    },
+    {
+      "key": "missions",
+      "title": "חלוקת משימות",
+      "minutes": 1
+    },
+    {
+      "key": "elections",
+      "title": "בחירות",
+      "minutes": 8
+    },
+    {
+      "key": "manage",
+      "title": "ניהול",
+      "minutes": 15
+    },
+    {
+      "key": "events",
+      "title": "אירועים נוספים",
+      "minutes": 10
+    },
+    {
+      "key": "results",
+      "title": "חשיפת תוצאות",
+      "minutes": 5
+    }
+  ],
+  "budget": {
+    "wallet": 30,
+    "management_cap": 300,
+    "management_cap_after_cut": 150,
+    "equipment_computers": 6,
+    "donation": 150
+  },
+  "funding": {
+    "_note": "סיכוי אישור מימון ההנהלה: בסיס + תוספת לכל תנאי שהשרת מאמת, עד התקרה.",
+    "base": 0.4,
+    "bonus_reason": 0.15,
+    "bonus_quote": 0.15,
+    "bonus_vote": 0.15,
+    "max": 0.85,
+    "min_reason_chars": 20
+  },
+  "step": {
+    "lock_extra_seconds": 15,
+    "reconnect_every_seconds": 20,
+    "recent_log": 200
+  },
+  "elections": {
+    "_note": "חלוקת התפקידים (החלטת המארגנת): ציון = משקל ההתאמה לפי השאלון × ההתאמה (0-1) + משקל ההצבעה × חלק הקולות (קולות למועמדת ÷ מספר המצביעות). הציון הגבוה נבחר. תיקו בבחירת מרכזת או כשאין מרכזת מחוברת: הגרלה מתועדת; אחרת המרכזת מכריעה (אפיון, סעיף 12).",
+    "fit_weight": 0.5,
+    "vote_weight": 0.5
+  }
+}

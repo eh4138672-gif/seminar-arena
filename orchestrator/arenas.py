@@ -4,7 +4,8 @@ from .career import CareerArena
 from .engine import Arena
 
 CLASSES = {"market": Arena, "career": CareerArena}
-SCENARIOS = {k: json.loads((pathlib.Path(__file__).parent.parent / "scenarios" / f"{k}.json").read_text(encoding="utf-8")) for k in CLASSES}
+KINDS = [*CLASSES, "seminar"]          # seminar: the CLASSVERSE game (orchestrator/seminar), with its own engine
+SCENARIOS = {k: json.loads((pathlib.Path(__file__).parent.parent / "scenarios" / f"{k}.json").read_text(encoding="utf-8")) for k in KINDS}
 
 
 def arena_of(state): return CLASSES[state["scenario"]["kind"]](state)

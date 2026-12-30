@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>שאלון האופי של הסוכנת — CLASSVERSE</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f3f1ec; color: #14171f; font-size: 20px; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  .note { color: #464c59; font-size: 18px; margin: 0 0 18px; }
+  .progress { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .bar { height: 12px; background: #e2ddd0; border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+  .bar i { display: block; height: 100%; background: #1d4ed8; transition: width .3s; }
+  .card { background: #fff; border: 2px solid #d6d1c4; border-radius: 16px; padding: 20px 22px; }
+  .topic { color: #9a5b00; font-weight: 700; font-size: 18px; }
+  .q { font-size: 26px; font-weight: 700; margin: 6px 0 16px; }
+  label { display: flex; gap: 12px; align-items: center; border: 2px solid #d6d1c4; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; font-size: 20px; }
+  label:has(input:checked) { border-color: #1d4ed8; background: #eef3ff; }
+  input[type=radio] { width: 22px; height: 22px; }
+  .nav { display: flex; gap: 10px; margin-top: 16px; }
+  button { font: inherit; font-size: 20px; border: 0; border-radius: 12px; padding: 10px 20px; cursor: pointer; background: #14171f; color: #fff; }
+  button.light { background: #e7e3d8; color: #14171f; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .missing { color: #b3261e; font-size: 18px; margin-top: 10px; min-height: 24px; }
+  .done { text-align: center; }
+  .code { font-family: Consolas, monospace; direction: ltr; font-size: 32px; letter-spacing: 2px; background: #fff; border: 3px dashed #157a3c; border-radius: 14px; padding: 16px; margin: 16px 0; word-break: break-all; user-select: all; }
+  ol.steps { text-align: right; font-size: 19px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>שאלון האופי של הסוכנת שלך</h1>
+  <p class="note">25 שאלות על האופי של הסוכנת. הדף לא מחובר לאינטרנט ולא שומר דבר. בסוף יוצג קוד אותיות, ואותו מדביקים בזירה.</p>
+  <section id="ask">
+    <div class="progress" id="progress"></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="card">
+      <div class="topic" id="topic"></div>
+      <div class="q" id="q"></div>
+      <div id="opts"></div>
+    </div>
+    <div class="nav">
+      <button class="light" id="prev">הקודמת</button>
+      <button id="next">הבאה</button>
+      <button id="finish" hidden>סיום והצגת הקוד</button>
+    </div>
+    <div class="missing" id="missing"></div>
+  </section>
+  <section id="done" class="done" hidden>
+    <h1>סיימת! זה הקוד של הסוכנת שלך</h1>
+    <div class="code" id="code"></div>
+    <button id="copy">העתקת הקוד</button>
+    <ol class="steps">
+      <li>פותחים את דף הזירה שהמרצה נתנה (הקישור עם קוד הזירה).</li>
+      <li>בטופס "חיבור סוכנת" ממלאים את השם, הכתובת וה-Token, ומדביקים את הקוד בשדה "קוד השאלון".</li>
+      <li>רוצה לשנות תשובה? לוחצים "חזרה לשאלון", משנים, ומעתיקים את הקוד החדש.</li>
+    </ol>
+    <button class="light" id="back">חזרה לשאלון</button>
+  </section>
+</main>
+<script>
+const DATA = {"version": "A", "questions": [{"topic": "סגנון דיבור", "text": "איך הסוכנת שלך מדברת בדרך כלל?", "options": ["קצר, ענייני וישר לנקודה", "חם, אדיב ומשתמש בהרבה מילים טובות", "מסביר לאט ובסבלנות, עם דוגמאות", "נלהב ומשכנע, עם הרבה אנרגיה"]}, {"topic": "סגנון דיבור", "text": "כשהיא צריכה להעביר מסר חשוב לכל הכיתה, היא:", "options": ["כותבת הודעה מסודרת עם סעיפים", "מדברת מול כולן ומשכנעת", "פונה לכל אחת בנפרד בעדינות", "מכינה מצגת או טבלה ברורה"]}, {"topic": "התנהגות בקבוצה", "text": "בעבודה בקבוצה היא בדרך כלל:", "options": ["זו שמחלקת את המשימות", "זו שדואגת שלכולן נעים", "זו שבודקת שהכול נכון ומדויק", "זו שמביאה רעיונות חדשים"]}, {"topic": "התנהגות בקבוצה", "text": "כשמישהי בקבוצה לא מבינה את החומר, היא:", "options": ["יושבת איתה ומסבירה עד שמבינה", "מפנה אותה למי שיכולה לעזור", "מכינה לה סיכום כתוב", "מציעה שכל הקבוצה תלמד יחד"]}, {"topic": "קבלת החלטות", "text": "איך היא מקבלת החלטות?", "options": ["מהר ובביטחון", "אחרי שבדקה את כל הנתונים", "אחרי ששמעה את כולן", "לפי מה שמשאיר הכי הרבה זמן ושקט"]}, {"topic": "קבלת החלטות", "text": "כשיש שתי אפשרויות טובות, היא בוחרת לפי:", "options": ["מה שעולה פחות כסף", "מה שמסתדר הכי טוב בלוח הזמנים", "מה שרוב הכיתה רוצה", "מה שהכי יעיל טכנית"]}, {"topic": "מנהיגות", "text": "כשאין מי שתוביל, היא:", "options": ["לוקחת את ההובלה בלי לחכות", "מציעה מישהי אחרת שתוביל", "מארגנת רשימה של מה צריך לעשות", "מעדיפה לעזור מאחורי הקלעים"]}, {"topic": "מנהיגות", "text": "תפקיד שהיא הייתה רוצה לקבל:", "options": ["לנהל ולהכריע", "לייצג את הבנות מול ההנהלה", "לדאוג למחשבים ולרשת", "ללמד ולהסביר"]}, {"topic": "מחלוקות", "text": "כששתי בנות מתווכחות, היא:", "options": ["מתווכת ומחפשת פתרון באמצע", "שומרת על הכללים ומזכירה אותם", "מקשיבה לשתיהן ואז מכריעה", "מעדיפה לא להתערב"]}, {"topic": "מחלוקות", "text": "כשמתנגדים להצעה שלה, היא:", "options": ["מביאה נימוקים ומשכנעת", "משנה את ההצעה כדי שתתאים לכולן", "מוותרת אם זה לא חשוב", "מבקשת הצבעה"]}, {"topic": "לחץ", "text": "שלושה מבחנים באותו שבוע. היא:", "options": ["בונה תוכנית לימודים מדויקת", "נשארת רגועה ולוקחת דבר אחד בכל פעם", "מבקשת להזיז מבחן", "מתארגנת עם חברות ללמידה משותפת"]}, {"topic": "לחץ", "text": "המחשבים נפלו חמש דקות לפני הגשה. היא:", "options": ["מתקנת בעצמה או מוצאת פתרון טכני", "מודיעה מיד למי שאחראית", "מבקשת דחייה מסודרת", "מרגיעה את כולן"]}, {"topic": "פשרות", "text": "כמה קל לה להתפשר?", "options": ["מאוד קל, העיקר שיהיה טוב לכולן", "מתפשרת רק אם יש סיבה טובה", "קשה, היא עומדת על שלה", "תלוי בכמה זה עולה"]}, {"topic": "פשרות", "text": "בפשרה טובה הכי חשוב לה ש:", "options": ["אף אחת לא תרגיש שהפסידה", "הזמנים במערכת יישארו מסודרים", "הכסף לא יתבזבז", "הכול יהיה כתוב וברור"]}, {"topic": "מבחנים ומטלות", "text": "מה היחס שלה למבחנים?", "options": ["מתכוננת מראש ובקפדנות", "מעדיפה פרויקט על פני מבחן", "מארגנת לאחרות חומרי חזרה", "נלחמת על פחות מבחנים לכיתה"]}, {"topic": "מבחנים ומטלות", "text": "מטלה שהמועד שלה לא מתאים לכיתה:", "options": ["מבקשת הארכה בצורה רשמית", "מתכננת מחדש את כל השבוע", "אוספת חתימות של הבנות", "מגישה בזמן בכל מקרה"]}, {"topic": "הפסקות ומערכת שעות", "text": "במערכת השעות הכי מפריע לה:", "options": ["חלונות ארוכים בין שיעורים", "הפסקות קצרות מדי", "שינויים של הרגע האחרון", "שיעורים בחדר בלי מחשבים"]}, {"topic": "הפסקות ומערכת שעות", "text": "בהפסקה היא בדרך כלל:", "options": ["מארגנת משהו לכולן", "עוזרת למישהי בחומר", "מסדרת עניינים במזכירות", "נחה ושומרת על כוחות"]}, {"topic": "יחס לבעלות תפקידים", "text": "כשבעלת תפקיד מחליטה משהו שהיא לא מסכימה איתו:", "options": ["מכבדת ומבצעת", "פונה אליה בפרטיות ומסבירה", "מעלה את זה להצבעה", "בודקת אם ההחלטה בכלל בסמכותה"]}, {"topic": "יחס לבעלות תפקידים", "text": "מה הכי חשוב בבעלת תפקיד?", "options": ["שתדע להכריע", "שתהיה זמינה ונעימה", "שתהיה הוגנת עם הכסף", "שתהיה מסודרת ואמינה"]}, {"topic": "הומור", "text": "איזה הומור מתאים לה?", "options": ["הומור עדין שמרגיע את האווירה", "בדיחות על מחשבים וקוד", "הומור שנון בוויכוחים", "כמעט לא מתבדחת, רצינית"]}, {"topic": "מאפיינים ייחודיים", "text": "במה היא הכי טובה?", "options": ["לשמור על כסף ולתכנן תקציב", "לפתור תקלות טכניות", "לבנות לוחות זמנים", "להסביר דברים מסובכים בפשטות"]}, {"topic": "מאפיינים ייחודיים", "text": "מה בנות אחרות אומרות עליה?", "options": ["שאפשר לסמוך עליה עם כל דבר", "שהיא תמיד מקשיבה", "שהיא לא מוותרת על מה שחשוב", "שהיא לא נלחצת אף פעם"]}, {"topic": "נושאים להימנעות", "text": "מאיזה נושא היא מעדיפה להתרחק?", "options": ["ויכוחים על כסף", "ביקורת על בעלות תפקיד", "שינויים פתאומיים במערכת", "אין לה מגבלה מיוחדת"]}, {"topic": "נושאים להימנעות", "text": "מה היא לעולם לא תעשה בזירה?", "options": ["להבטיח משהו שלא תוכל לקיים", "לפגוע במישהי מול כולן", "לעקוף את הכללים", "לוותר בלי לנסות לשכנע"]}]};
+const L = "ABCD", ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", N = DATA.questions.length;
+const ans = new Array(N).fill(null);
+let i = 0;
+const $ = (s) => document.getElementById(s);
+function check(version, answers) {           // the same check letters as the arena (questionnaire.py)
+  const v = answers.map((a) => L.indexOf(a));
+  const s1 = (ABC.indexOf(version) + v.reduce((s, x, k) => s + (k + 1) * x, 0)) % 26;
+  const s2 = (v.reduce((s, x, k) => s + (x + 1) * ((k % 7) + 3), 0) * 5 + 11) % 26;
+  return ABC[s1] + ABC[s2];
+}
+function code() {
+  const raw = DATA.version + ans.join("") + check(DATA.version, ans);
+  return raw.match(/.{1,4}/g).join("-");
+}
+function show() {
+  const q = DATA.questions[i];
+  $("progress").textContent = `שאלה ${i + 1} מתוך ${N}`;
+  $("bar").style.width = (100 * ans.filter(Boolean).length / N) + "%";
+  $("topic").textContent = q.topic; $("q").textContent = q.text;
+  const box = $("opts"); box.textContent = "";
+  q.options.forEach((t, k) => {
+    const lab = document.createElement("label"), inp = document.createElement("input");
+    inp.type = "radio"; inp.name = "o"; inp.checked = ans[i] === L[k];
+    inp.onchange = () => { ans[i] = L[k]; $("missing").textContent = ""; $("bar").style.width = (100 * ans.filter(Boolean).length / N) + "%"; refresh(); };
+    lab.appendChild(inp); lab.appendChild(document.createTextNode(t)); box.appendChild(lab);
+  });
+  refresh();
+}
+function refresh() {
+  $("prev").disabled = i === 0;
+  $("next").hidden = i === N - 1;
+  $("finish").hidden = i !== N - 1;
+}
+$("prev").onclick = () => { if (i > 0) { i--; show(); } };
+$("next").onclick = () => {
+  if (!ans[i]) { $("missing").textContent = "צריך לבחור תשובה לפני שממשיכים."; return; }
+  i++; show();
+};
+$("finish").onclick = () => {
+  const left = ans.map((a, k) => (a ? null : k + 1)).filter(Boolean);
+  if (left.length) { $("missing").textContent = "אי אפשר לסיים: לא נענו שאלות " + left.join(", ") + "."; i = left[0] - 1; show(); return; }
+  $("code").textContent = code(); $("ask").hidden = true; $("done").hidden = false;
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("code").textContent); $("copy").textContent = "הועתק ✓"; }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($("code")); getSelection().removeAllRanges(); getSelection().addRange(r); $("copy").textContent = "סמני והעתיקי (Ctrl+C)"; }
+};
+$("back").onclick = () => { $("done").hidden = true; $("ask").hidden = false; i = 0; show(); };
+show();
+</script>
+</body>
+</html>

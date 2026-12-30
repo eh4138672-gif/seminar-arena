@@ -8,6 +8,7 @@ from .arenas import SCENARIOS, arena_of
 from .engine import new_room, pair_key
 from .store import make_store
 from .validation import build_scenario
+from .seminar import api as seminar       # CLASSVERSE seminar arena: used only for rooms of kind "seminar"
 
 ROOT = pathlib.Path(__file__).parent
 MARKET = SCENARIOS["market"]
@@ -54,7 +55,10 @@ def public_view(st, after=0):
 def home(): return (ROOT / "home.html").read_text(encoding="utf-8")
 
 @app.get("/room/{code}", response_class=HTMLResponse)
-def room_page(code: str): return (ROOT / "dashboard.html").read_text(encoding="utf-8")
+async def room_page(code: str):
+    st = await store.get(code.upper())
+    if st and seminar.is_seminar(st): return seminar.room_page()
+    return (ROOT / "dashboard.html").read_text(encoding="utf-8")
 
 # ---- lecturer: create / list rooms ----
 @app.post("/api/rooms")
@@ -63,7 +67,8 @@ async def create_room(body: dict | None = None, authorization: str = Header(""))
     body = body or {}
     kind = body.get("kind", "market")
     if kind not in SCENARIOS: raise HTTPException(400, "unknown arena type")
-    st = new_room(build_scenario(SCENARIOS[kind], body.get("params")), str(body.get("group", ""))[:60])
+    if kind == "seminar": st = seminar.new_room(SCENARIOS[kind], str(body.get("group", ""))[:60], body.get("params"))
+    else: st = new_room(build_scenario(SCENARIOS[kind], body.get("params")), str(body.get("group", ""))[:60])
     await store.create(st["code"], st)
     return {"code": st["code"], "admin_key": st["admin_key"], "join_url": f"/room/{st['code']}"}
 
@@ -75,7 +80,11 @@ async def list_rooms(authorization: str = Header("")):
     master(authorization); return await store.list()
 
 @app.get("/api/rooms/{code}")
-async def get_room(code: str, after: int = 0): return public_view(await load(code), after)
+async def get_room(code: str, after: int = 0, authorization: str = Header("")):
+    st = await load(code)
+    if seminar.is_seminar(st):
+        return await seminar.view(store, st, after, compare_digest(authorization.encode(), f"Bearer {st['admin_key']}".encode()))
+    return public_view(st, after)
 
 # ---- students: connect an agent ----
 def _private_host(host):
@@ -119,6 +128,7 @@ async def register(code: str, body: dict):
     st = await current(code)
     name, url, token = " ".join(str(body.get("name", "")).split())[:40], str(body.get("url", "")).strip().rstrip("/"), str(body.get("token", "")).strip()
     if not name or not url or not token: raise HTTPException(400, "צריך למלא שם סוכן, כתובת ו-Token")
+    answers = seminar.answers_from(st, body)          # seminar rooms: the questionnaire code (optional now, required before the vote)
 
     def problem(st):
         if st["status"] != "lobby": return "הדיון כבר התחיל"
@@ -130,7 +140,9 @@ async def register(code: str, body: dict):
     def add(st):
         why = problem(st)
         if not why and any(a["endpoint"] == endpoint for a in st["agents"].values()): why = "הסוכן הזה כבר מחובר לזירה. כל סטודנטית צריכה סוכן משלה בכתובת משלה."
-        return (None, why) if why else (arena_of(st).register(name, endpoint, token), None)
+        if why: return None, why
+        if seminar.is_seminar(st): return seminar.G.register(st, name, endpoint, token, answers=answers), None
+        return arena_of(st).register(name, endpoint, token), None
     _, (aid, why) = await store.mutate(st["code"], add)
     if why: raise HTTPException(409, why)
     return {"agent_id": aid}
@@ -140,10 +152,11 @@ async def register(code: str, body: dict):
 async def briefing(code: str, me: str, request: Request, authorization: str = Header("")):
     st = await current(code); a = st["agents"].get(me)
     if not a or not compare_digest(authorization.encode(), f"Bearer {pair_key(a['token'], st['code'], 'arena')}".encode()): raise HTTPException(401, "bad key")
+    if seminar.is_seminar(st): return seminar.G.briefing(st, me, base_url(request))
     return arena_of(st).briefing(me, base_url(request))
 
 @app.post("/api/rooms/{code}/a2a")
-async def receive(code: str, body: dict, authorization: str = Header("")):
+async def receive(code: str, body: dict, request: Request, authorization: str = Header("")):
     st = await current(code)
     try:
         message = body["params"]["message"]; parts = message["parts"]
@@ -154,7 +167,8 @@ async def receive(code: str, body: dict, authorization: str = Header("")):
         raise HTTPException(401, "bad key")
     if body.get("method") != "message/send": return {"jsonrpc": "2.0", "id": body.get("id"), "error": {"code": -32601, "message": "Method not found"}}
     mid = f"{sender}:{str(message.get('messageId') or '')[:80]}" if message.get("messageId") else None
-    _, why = await store.mutate(st["code"], lambda s: arena_of(s).receive(sender, data, text, mid))
+    if seminar.is_seminar(st): why = await seminar.receive(store, st["code"], sender, data, text, base_url(request))
+    else: _, why = await store.mutate(st["code"], lambda s: arena_of(s).receive(sender, data, text, mid))
     reply = {"type": "ack", "ok": why is None, **({"reason": why} if why else {})}
     return {"jsonrpc": "2.0", "id": body.get("id"), "result": {"kind": "message", "role": "agent", "messageId": str(uuid.uuid4()), "parts": [{"kind": "data", "data": reply}]}}
 
@@ -166,7 +180,14 @@ async def start(code: str, authorization: str = Header("")):
         need = st["scenario"]["limits"]["min_agents"]
         if st["status"] != "lobby": return "הדיון כבר התחיל"
         if len(st["agents"]) < need: return f"צריך לפחות {need} סוכנים"
-        st["status"] = "running"; arena_of(st).log("start")
+        if seminar.is_seminar(st):
+            q = seminar.G.questionnaire_status(st)
+            if not q["ready"]:
+                return (f"ההצבעה נפתחת רק כשכולן סיימו את השאלון: סיימו {q['done']} מתוך {q['expected']}"
+                        + (f". עוד לא סיימו: {', '.join(q['waiting_for'])}" if q["waiting_for"] else ""))
+        st["status"] = "running"
+        if seminar.is_seminar(st): seminar.G.log(st, "system", "המשחק התחיל")
+        else: arena_of(st).log("start")
     _, why = await store.mutate(st["code"], go)
     if why: raise HTTPException(409, why)
     return {"ok": True}
@@ -175,6 +196,9 @@ async def start(code: str, authorization: str = Header("")):
 async def step(code: str, request: Request, after: int = 0, authorization: str = Header("")):
     """Wake up one agent. The lecturer's page calls this in a loop (no background process needed on Vercel)."""
     st = await current(code); room_admin(st, authorization); code = st["code"]
+    if seminar.is_seminar(st):
+        st = await seminar.step(store, code, base_url(request))
+        return await seminar.view(store, st, after)
 
     def begin(st):
         if st["status"] != "running" or time.time() < st["lock_until"]: return None
@@ -228,3 +252,6 @@ async def agent_spec(code: str, request: Request):
                                                 "best_bid": None, "sold_to": None, "sold_price": None, "purchases": [], "money_left": 500, "status": "online"}],
                                     "messages": [{"kind": "price_update", "agent": "a2", "price": 180, "text": "מתגמשת קצת"}]}}}
     return JSONResponse(doc, headers={"Content-Disposition": f'attachment; filename="agent-spec-{c}.json"'})
+
+
+seminar.install(app, store, room_admin, current)      # organizer endpoints of seminar rooms

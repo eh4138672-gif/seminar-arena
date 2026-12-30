@@ -1,0 +1,9 @@
+{
+  "id": "seminar-classverse",
+  "kind": "seminar",
+  "title": "CLASSVERSE: הסמינר ביקום מקביל",
+  "description": "24 סוכנות מנהלות סמינר וירטואלי ליום אחד: בחירות, תפקידים, משא ומתן, תקציב, אירועי הפתעה ומשימות סודיות. כ-45 דקות.",
+  "goal": "לנהל יחד את הסמינר, לקדם את המשימה הסודית ולשתף פעולה בכבוד.",
+  "limits": {"min_agents": 3, "max_agents": 24, "turn_timeout_sec": 40},
+  "idle_rounds": 3
+}
