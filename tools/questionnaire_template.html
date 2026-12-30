@@ -3,31 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
 <title>שאלון האופי של הסוכנת — CLASSVERSE</title>
 <style>
+  /* the same neon look as the arena; the picture is embedded (data:), so the page still works with no internet */
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f3f1ec; color: #14171f; font-size: 20px; }
-  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 60px; }
-  h1 { font-size: 30px; margin: 0 0 6px; }
-  .note { color: #464c59; font-size: 18px; margin: 0 0 18px; }
-  .progress { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
-  .bar { height: 12px; background: #e2ddd0; border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
-  .bar i { display: block; height: 100%; background: #1d4ed8; transition: width .3s; }
-  .card { background: #fff; border: 2px solid #d6d1c4; border-radius: 16px; padding: 20px 22px; }
-  .topic { color: #9a5b00; font-weight: 700; font-size: 18px; }
-  .q { font-size: 26px; font-weight: 700; margin: 6px 0 16px; }
-  label { display: flex; gap: 12px; align-items: center; border: 2px solid #d6d1c4; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; font-size: 20px; }
-  label:has(input:checked) { border-color: #1d4ed8; background: #eef3ff; }
-  input[type=radio] { width: 22px; height: 22px; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; font-size: 20px; color: #eef4ff; min-height: 100vh;
+         background: #070b1a url("__BG__") center 30% / cover fixed no-repeat; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+         background: radial-gradient(ellipse at 50% 35%, rgba(7,11,26,.45), rgba(7,11,26,.85) 70%); }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 32px; margin: 0 0 6px; color: #fff; text-shadow: 0 0 18px rgba(77,227,255,.6); }
+  .note { color: #a9b8d6; font-size: 18px; margin: 0 0 18px; }
+  .progress { font-size: 20px; font-weight: 700; margin-bottom: 8px; color: #4de3ff; }
+  .bar { height: 12px; background: rgba(255,255,255,.12); border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #4de3ff, #b48cff); box-shadow: 0 0 12px #4de3ff; transition: width .3s; }
+  .card, .done { background: rgba(10,16,38,.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+         border: 1px solid rgba(110,200,255,.3); border-radius: 18px; padding: 20px 22px; box-shadow: 0 10px 34px rgba(0,0,0,.45), inset 0 0 24px rgba(77,227,255,.05); }
+  .topic { color: #b48cff; font-weight: 700; font-size: 18px; }
+  .q { font-size: 26px; font-weight: 700; margin: 6px 0 16px; color: #fff; }
+  label { display: flex; gap: 12px; align-items: center; border: 1px solid rgba(110,200,255,.3); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+          cursor: pointer; font-size: 20px; background: rgba(5,10,26,.55); transition: background .2s, box-shadow .2s; }
+  label:hover { background: rgba(77,227,255,.08); }
+  label:has(input:checked) { border-color: #4de3ff; background: rgba(77,227,255,.16); box-shadow: 0 0 14px rgba(77,227,255,.35); }
+  input[type=radio] { width: 22px; height: 22px; accent-color: #4de3ff; }
   .nav { display: flex; gap: 10px; margin-top: 16px; }
-  button { font: inherit; font-size: 20px; border: 0; border-radius: 12px; padding: 10px 20px; cursor: pointer; background: #14171f; color: #fff; }
-  button.light { background: #e7e3d8; color: #14171f; }
+  button { font: inherit; font-size: 20px; border: 0; border-radius: 12px; padding: 10px 20px; cursor: pointer; color: #fff;
+           background: linear-gradient(135deg, #22b8e6, #8b5cf6); box-shadow: 0 0 16px rgba(77,227,255,.35); }
+  button.light { background: rgba(77,227,255,.1); border: 1px solid rgba(77,227,255,.45); color: #e8fbff; box-shadow: none; }
   button:disabled { opacity: .4; cursor: not-allowed; }
-  .missing { color: #b3261e; font-size: 18px; margin-top: 10px; min-height: 24px; }
-  .done { text-align: center; }
-  .code { font-family: Consolas, monospace; direction: ltr; font-size: 32px; letter-spacing: 2px; background: #fff; border: 3px dashed #157a3c; border-radius: 14px; padding: 16px; margin: 16px 0; word-break: break-all; user-select: all; }
-  ol.steps { text-align: right; font-size: 19px; line-height: 1.6; }
+  .missing { color: #ff7b7b; font-size: 18px; margin-top: 10px; min-height: 24px; }
+  .done { text-align: center; margin-top: 8px; }
+  .done h2 { color: #fff; text-shadow: 0 0 16px rgba(74,222,128,.6); }
+  .code { font-family: Consolas, monospace; direction: ltr; font-size: 32px; letter-spacing: 2px; color: #eafff1; background: rgba(5,10,26,.8);
+          border: 2px dashed #4ade80; border-radius: 14px; padding: 16px; margin: 16px 0; word-break: break-all; user-select: all; box-shadow: 0 0 18px rgba(74,222,128,.3); }
+  ol.steps { text-align: right; font-size: 19px; line-height: 1.6; color: #d5def0; }
+  @media (max-width: 600px) { body { background-attachment: scroll; } .card, .done { backdrop-filter: none; -webkit-backdrop-filter: none; } .q { font-size: 23px; } }
+  @media print { body { background: #fff; color: #000; } body::before { display: none; } .card, .done { background: #fff; box-shadow: none; } .q, h1 { color: #000; text-shadow: none; } }
 </style>
 </head>
 <body>

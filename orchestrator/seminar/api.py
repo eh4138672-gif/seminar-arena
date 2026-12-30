@@ -92,13 +92,15 @@ async def step(store, code, base):
 def install(app, store, room_admin, load):
     """Organizer endpoints for seminar rooms, the screen's files and the demo."""
 
-    TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
+    TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".jpg": "image/jpeg", ".png": "image/png"}
 
     @app.get("/seminar-ui/{name}")
     def ui_file(name: str):
         path = UI_DIR / name
         if "/" in name or "\\" in name or path.suffix not in TYPES or not path.is_file():
             raise HTTPException(404)
+        if path.suffix in (".jpg", ".png"):        # pictures: bytes, cached for a day
+            return Response(path.read_bytes(), media_type=TYPES[path.suffix], headers={"Cache-Control": "public, max-age=86400"})
         return Response(path.read_text(encoding="utf-8"), media_type=TYPES[path.suffix], headers={"Cache-Control": "no-cache"})
 
     @app.get("/api/seminar/demo")
